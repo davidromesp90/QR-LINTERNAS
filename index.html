@@ -58,7 +58,7 @@
     <section class="steps" aria-labelledby="stepsTitle">
       <h2 id="stepsTitle">¿Cómo participar?</h2>
       <ol>
-        <li>Cuando empiece el baile, selecciona la misma canción que el resto del público o elige <strong>Iniciar linterna</strong>.</li>
+        <li>Cuando empiece el baile, pulsa <strong>Iniciar linterna</strong>.</li>
         <li>Permite el acceso a la cámara para utilizar el flash.</li>
         <li>¡Levanta tu móvil hacia arriba y anima a nuestros pequeños!</li>
         <li>Si tu linterna no es compatible, pulsa <strong>Usar la pantalla</strong>.</li>
@@ -73,13 +73,13 @@
         </div>
       </div>
       <button id="start" type="button">Iniciar linterna</button>
-      <button id="golden" class="music" type="button">♫ Golden <small>KPop Demon Hunters</small></button>
-      <button id="llamas" class="music" type="button">♫ Si tú me llamas <small>Omar Montes y Belinda</small></button>
-      <button id="batucada" class="music" type="button">♫ Batucada <small>Samba do Brasil</small></button>
+      <button id="golden" class="music" type="button" hidden>♫ Golden <small>KPop Demon Hunters</small></button>
+      <button id="llamas" class="music" type="button" hidden>♫ Si tú me llamas <small>Omar Montes y Belinda</small></button>
+      <button id="batucada" class="music" type="button" hidden>♫ Batucada <small>Samba do Brasil</small></button>
       <button id="screen" type="button">Usar la pantalla</button>
       <button id="stop" type="button" disabled>Detener</button>
     </section>
-    <p class="foot">La iluminación se sincroniza con la hora de tu móvil. Activa la fecha y hora automáticas para mejorar la coordinación. Los modos musicales siguen el tempo aproximado. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos, no apuntes el flash a los ojos y detén la iluminación si el móvil se calienta.</p>
+    <p class="foot">La iluminación se sincroniza con la hora de tu móvil. Activa la fecha y hora automáticas para mejorar la coordinación. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos, no apuntes el flash a los ojos y detén la iluminación si el móvil se calienta.</p>
   </main>
   <video id="camera" autoplay muted playsinline aria-hidden="true"></video>
   <section id="light" hidden aria-label="Iluminación de pantalla">
@@ -238,7 +238,7 @@
         // Mantener apagado hasta el siguiente encendido compartido.
         await setTorch(s.track, false);
         if (session !== s) return;
-        show('Linterna sincronizada', preset.label + '. Pulsa Detener en cualquier momento.', 'active');
+        show('Linterna encendida', preset.label + '. Pulsa Detener en cualquier momento.', 'active');
         startSynchronized(s, torchPulse);
       } catch (e) {
         if (session !== s) return;
