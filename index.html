@@ -14,7 +14,13 @@
     body::before{content:"";position:fixed;inset:0;background:url("./carnaval-fondo.webp") center center/cover no-repeat;filter:blur(6px);opacity:.32;transform:scale(1.035);pointer-events:none;z-index:0}
     main{position:relative;z-index:1}
 
-    header{text-align:center;margin:0 0 25px}
+    header{text-align:center;margin:0 0 20px}
+    .invite{font-weight:700;color:var(--ink);font-size:1.04rem}
+    .steps{margin:0 0 18px;padding:15px 18px;background:#1b2334e8;border:1px solid var(--border);border-radius:18px}
+    .steps h2{margin:0 0 8px;font-size:1.05rem;color:var(--accent)}
+    .steps ol{margin:0;padding-left:23px;font-size:.94rem;color:var(--ink)}
+    .steps li{padding:3px 0}
+    .steps li::marker{font-weight:700;color:var(--accent)}
     .lamp{display:grid;place-items:center;margin:auto auto 17px;width:86px;height:86px;border:1px solid #6b5c3c;background:#292a2b;border-radius:26px;font-size:42px}
     h1{font-size:clamp(2rem,7vw,2.7rem);line-height:1.15;letter-spacing:-.05em;margin:0}
     p{margin:10px 0;color:var(--muted)}
@@ -50,8 +56,17 @@
     <header>
       <div class="lamp" aria-hidden="true">🔦</div>
       <h1>Linterna QR</h1>
-      <p>Enciende tu móvil al ritmo del Carnaval.</p>
+      <p class="invite">¡Enciende la linterna de tu móvil y apoya a los más pequeños del Carnaval!</p>
     </header>
+    <section class="steps" aria-labelledby="stepsTitle">
+      <h2 id="stepsTitle">¿Cómo participar?</h2>
+      <ol>
+        <li>Cuando empiece el baile, pulsa la canción que esté sonando o elige <strong>Iniciar linterna</strong>.</li>
+        <li>Permite el acceso a la cámara para utilizar el flash.</li>
+        <li>¡Levanta tu móvil hacia arriba y anima a nuestros pequeños!</li>
+        <li>Si tu linterna no es compatible, pulsa <strong>Usar la pantalla</strong>.</li>
+      </ol>
+    </section>
     <section class="panel" aria-label="Controles de iluminación">
       <div id="statusBox" class="status">
         <span class="dot" aria-hidden="true"></span>
@@ -66,11 +81,11 @@
       <button id="screen" type="button">Usar la pantalla</button>
       <button id="stop" type="button" disabled>Detener</button>
       <div class="details">
-        <div><strong id="pulseInfo">1 segundo</strong>Encendida / apagada</div>
+        <div><strong id="pulseInfo">0,5 segundos</strong>Encendida / apagada</div>
         <div><strong id="durationInfo">30 segundos</strong>Duración máxima</div>
       </div>
     </section>
-    <p class="foot">Los modos musicales siguen el tempo aproximado. Reproduce la canción por separado y pulsa el botón a tiempo. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos.</p>
+    <p class="foot">Los modos musicales siguen el tempo aproximado. Selecciona la canción cuando comience a sonar. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos y no apuntes el flash a los ojos.</p>
   </main>
   <video id="camera" autoplay muted playsinline aria-hidden="true"></video>
   <section id="light" hidden aria-label="Iluminación de pantalla">
@@ -83,12 +98,12 @@
   <script>
     'use strict';
     const PRESETS = Object.freeze({
-      normal: {label:'Parpadeo lento', half:1000, duration:30000, durationLabel:'30 segundos'},
-      golden: {label:'Golden', half:120000/123, duration:195000, durationLabel:'3 min 15 s'},
-      llamas: {label:'Si tú me llamas', half:120000/120, duration:162000, durationLabel:'2 min 42 s'}
+      normal: {label:'Parpadeo', half:500, duration:30000, durationLabel:'30 segundos'},
+      golden: {label:'Golden', half:60000/123, duration:195000, durationLabel:'3 min 15 s'},
+      llamas: {label:'Si tú me llamas', half:60000/120, duration:162000, durationLabel:'2 min 42 s'}
     });
     let selectedPreset = PRESETS.normal;
-    // Cada fase dura dos pulsos musicales: un ciclo completo por compás.
+    // Cada fase musical dura un pulso: un ciclo completo cada dos pulsos.
     const $ = id => document.getElementById(id);
     const video = $('camera');
     const light = $('light');
@@ -109,7 +124,7 @@
     }
     function selectPreset(preset) {
       selectedPreset = preset;
-      $('pulseInfo').textContent = preset === PRESETS.normal ? '1 segundo' : '2 pulsos musicales';
+      $('pulseInfo').textContent = preset === PRESETS.normal ? '0,5 segundos' : '1 pulso musical';
       $('durationInfo').textContent = preset.durationLabel;
       $('screen').textContent = preset === PRESETS.normal ? 'Usar la pantalla' : 'Usar pantalla · ' + preset.label;
     }
@@ -145,7 +160,7 @@
       // Mantener la fase del tempo sin acumular el retraso de applyConstraints.
       // Si una operación tarda demasiado, saltamos fases; nunca aceleramos el destello para compensarlo.
       const now = performance.now();
-      let next = Math.max(s.step+1, Math.ceil((now-s.epoch+650)/s.preset.half));
+      let next = Math.max(s.step+1, Math.ceil((now-s.epoch+350)/s.preset.half));
       if ((next % 2 === 0) === s.on) next++;
       s.timer = setTimeout(() => {
         if (session !== s) return;
