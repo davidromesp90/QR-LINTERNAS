@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101523">
+  <meta name="description" content="Haz parpadear la linterna de tu móvil o ilumina la pantalla, sin instalar aplicaciones.">
+  <title>Linterna QR</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101523;--panel:#1b2334;--ink:#f7f8fb;--muted:#aeb9ca;--accent:#f9d66b;--border:#364156}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+    main{width:min(100%,430px)}
+    header{text-align:center;margin:0 0 25px}
+    .lamp{display:grid;place-items:center;margin:auto auto 17px;width:86px;height:86px;border:1px solid #6b5c3c;background:#292a2b;border-radius:26px;font-size:42px}
+    h1{font-size:clamp(2rem,7vw,2.7rem);line-height:1.15;letter-spacing:-.05em;margin:0}
+    p{margin:10px 0;color:var(--muted)}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:24px;padding:20px;box-shadow:0 18px 40px #0003}
+    .status{display:flex;align-items:flex-start;gap:12px;padding:2px 0 18px;min-height:75px}
+    .dot{width:11px;height:11px;flex:none;margin-top:8px;border-radius:50%;background:#aeb9ca}
+    .active .dot{background:#90daae}
+    .error .dot{background:#ffb48e}
+    .status strong{display:block;font-size:1.05rem}
+    .status p{margin:4px 0 0;font-size:.92rem}
+    button{width:100%;min-height:58px;border:0;border-radius:14px;font:inherit;font-weight:700;cursor:pointer;padding:14px 12px;touch-action:manipulation}
+    button:focus-visible{outline:3px solid #9cc9ff;outline-offset:3px}
+    button:disabled{opacity:.42;cursor:not-allowed}
+    #start{background:var(--accent);color:#242214}
+    #screen{background:transparent;color:var(--ink);border:1px solid #536078;margin-top:10px}
+    #stop{background:#a84149;color:#fff;margin-top:10px}
+    .foot{font-size:.875rem;line-height:1.6;text-align:center;margin-top:18px}
+    .details{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--border);margin-top:20px;padding-top:16px;font-size:.875rem;color:var(--muted)}
+    .details strong{color:var(--ink);font-weight:600;display:block;font-size:1rem}
+    #camera{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
+    #light{position:fixed;inset:0;z-index:5;display:grid;grid-template-rows:1fr auto;background:#fff;color:#161616;padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+    #light[hidden]{display:none}
+    #light.dim{background:#525252;color:#fff}
+    #light .end{width:min(100%,380px);margin:0 auto;text-align:center}
+    #light .end button{background:#111827;color:white;border:2px solid #aaa}
+    #light .end p{color:inherit;font-size:.875rem}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="lamp" aria-hidden="true">🔦</div>
+      <h1>Linterna QR</h1>
+      <p>Enciende tu móvil al ritmo de un parpadeo lento.</p>
+    </header>
+    <section class="panel" aria-label="Controles de iluminación">
+      <div id="statusBox" class="status">
+        <span class="dot" aria-hidden="true"></span>
+        <div role="status" aria-live="polite">
+          <strong id="statusTitle">Listo para empezar</strong>
+          <p id="statusText">Pulsa iniciar y permite el acceso a la cámara.</p>
+        </div>
+      </div>
+      <button id="start" type="button">Iniciar linterna</button>
+      <button id="screen" type="button">Usar la pantalla</button>
+      <button id="stop" type="button" disabled>Detener</button>
+      <div class="details">
+        <div><strong>1 segundo</strong>Encendida / apagada</div>
+        <div><strong>30 segundos</strong>Duración máxima</div>
+      </div>
+    </section>
+    <p class="foot">La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos.</p>
+  </main>
+  <video id="camera" autoplay muted playsinline aria-hidden="true"></video>
+  <section id="light" hidden aria-label="Iluminación de pantalla">
+    <div></div>
+    <div class="end">
+      <p>Iluminación mediante pantalla</p>
+      <button id="screenStop" type="button">Detener iluminación</button>
+    </div>
+  </section>
+  <script>
+    'use strict';
+    const HALF_PERIOD = 1000;
+    const MAX_DURATION = 30000;
+    const $ = id => document.getElementById(id);
+    const video = $('camera');
+    const light = $('light');
+    let session = null;
+    let closing = false;
+
+    function show(title, detail, kind = '') {
+      $('statusTitle').textContent = title;
+      $('statusText').textContent = detail;
+      $('statusBox').className = 'status ' + kind;
+    }
+    function controls() {
+      $('start').disabled = !!session || closing;
+      $('screen').disabled = !!session || closing;
+      $('stop').disabled = !session;
+    }
+    function clearTracks(stream) {
+      stream?.getTracks().forEach(track => track.stop());
+    }
+    function begin(mode) {
+      if (session || closing) return null;
+      const s = {mode, stream:null, track:null, timer:null, deadline:null, on:false};
+      session = s;
+      controls();
+      return s;
+    }
+    function setTorch(track, enabled) {
+      return track.applyConstraints({advanced:[{torch:enabled}]});
+    }
+    async function stop(title = 'Iluminación detenida', detail = 'Puedes volver a iniciarla cuando quieras.', kind = '') {
+      const s = session;
+      if (!s) return;
+      session = null;
+      closing = true;
+      clearTimeout(s.timer);
+      clearTimeout(s.deadline);
+      // Stopping the capture releases the camera immediately, including when
+      // an outstanding applyConstraints operation is still pending.
+      clearTracks(s.stream);
+      video.srcObject = null;
+      light.hidden = true;
+      light.classList.remove('dim');
+      show(title, detail, kind);
+      closing = false;
+      controls();
+      if (s.mode === 'screen' && !document.hidden) $('screen').focus({preventScroll:true});
+    }
+    function schedule(s, fn) {
+      s.timer = setTimeout(() => {
+        if (session === s) fn();
+      }, HALF_PERIOD);
+    }
+    function startDeadline(s) {
+      s.deadline = setTimeout(() => {
+        if (session === s) stop('Tiempo finalizado', 'La iluminación se ha detenido automáticamente.');
+      }, MAX_DURATION);
+    }
+    function supportsTorch(track) {
+      const capability = track.getCapabilities?.().torch;
+      return capability === true || (Array.isArray(capability) && capability.includes(true));
+    }
+    async function torchPulse(s, on) {
+      if (session !== s) return;
+      try {
+        await setTorch(s.track, on);
+        if (session !== s) return;
+        const actual = s.track.getSettings?.().torch;
+        if (typeof actual === 'boolean' && actual !== on) throw new Error('torch-unsupported');
+        s.on = on;
+        schedule(s, () => torchPulse(s, !on));
+      } catch {
+        if (session === s) {
+          stop('No se puede controlar el flash', 'Prueba con otro navegador o pulsa Usar la pantalla.', 'error');
+        }
+      }
+    }
+    async function startTorch() {
+      if (session || closing) return;
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        show('Cámara no disponible', 'Abre la web con HTTPS en un navegador compatible, o usa la pantalla.', 'error');
+        return;
+      }
+      const s = begin('torch');
+      show('Esperando permiso', 'Autoriza el uso de la cámara trasera para activar el flash.');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {facingMode:{ideal:'environment'}, width:{ideal:320}, height:{ideal:240}, frameRate:{ideal:10}}
+        });
+        if (session !== s || document.hidden) {
+          clearTracks(stream);
+          if (session === s) stop();
+          return;
+        }
+        s.stream = stream;
+        s.track = stream.getVideoTracks()[0];
+        if (!s.track || !supportsTorch(s.track)) {
+          stop('Flash no compatible', 'Tu cámara o navegador no permite controlar la linterna. Puedes usar la pantalla.', 'error');
+          return;
+        }
+        s.track.addEventListener('ended', () => {
+          if (session === s) stop('Cámara desconectada', 'Vuelve a iniciar o usa la pantalla.', 'error');
+        }, {once:true});
+        video.srcObject = stream;
+        video.play().catch(() => {});
+        show('Linterna activa', 'Parpadeo lento. Pulsa Detener en cualquier momento.', 'active');
+        startDeadline(s);
+        await torchPulse(s, true);
+      } catch (e) {
+        if (session !== s) return;
+        const denied = e.name === 'NotAllowedError' || e.name === 'SecurityError';
+        stop(denied ? 'Permiso no concedido' : 'Cámara no disponible',
+          denied ? 'Permite el acceso a la cámara desde los ajustes del navegador o usa la pantalla.' :
+            'Si otra aplicación está utilizando la cámara, ciérrala y vuelve a probar. También puedes usar la pantalla.', 'error');
+      }
+    }
+    function screenPulse(s, on) {
+      if (session !== s) return;
+      light.classList.toggle('dim', !on);
+      schedule(s, () => screenPulse(s, !on));
+    }
+    function startScreen() {
+      const s = begin('screen');
+      if (!s) return;
+      show('Pantalla activa', 'Pulsa Detener iluminación para volver.', 'active');
+      light.hidden = false;
+      $('screenStop').focus({preventScroll:true});
+      startDeadline(s);
+      screenPulse(s, true);
+    }
+    $('start').addEventListener('click', startTorch);
+    $('screen').addEventListener('click', startScreen);
+    $('stop').addEventListener('click', () => stop());
+    $('screenStop').addEventListener('click', () => stop());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+    window.addEventListener('pagehide', () => stop());
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      show('Cámara no disponible', 'Necesitas HTTPS y un navegador compatible. La iluminación de pantalla sigue disponible.', 'error');
+    }
+    controls();
+  </script>
+</body>
+</html>
