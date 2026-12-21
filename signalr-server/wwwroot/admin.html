@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Control de luces · Carnaval</title><link rel="stylesheet" href="live.css"></head>
+<body><main><h1>Control de luces</h1><p>Carnaval de La Algaba · Panel de organización</p><section class="panel">
+<p class="stat"><span id="ready">–</span> móviles preparados</p>
+<label for="key">Clave de administración</label><input id="key" type="password" autocomplete="off" placeholder="Clave configurada en el servidor">
+<button id="connect">Conectar al servidor</button>
+<label for="source">Origen de audio</label><select id="source"><option value="live">Micrófono / entrada de línea</option><option value="file">Archivo de música local</option></select>
+<div id="fileBox" hidden><label for="music">Archivo de audio</label><input id="music" type="file" accept="audio/*"><small>Se reproduce localmente, con un retraso de un segundo para mejorar la coordinación.</small></div>
+<label for="level">Nivel de audio</label><meter id="level" min="0" max="1" value="0">0</meter>
+<button id="start" class="primary" disabled>Iniciar detección</button>
+<button id="manual" disabled>Enviar pulso manual</button>
+<button id="stop" class="stop" disabled>Detener iluminación</button>
+<p id="status" role="status" aria-live="polite">Conecta con la clave para empezar.</p><p class="foot">El análisis se realiza en este ordenador; no se envía audio. Los pulsos tienen una duración de 400 ms y están limitados a uno cada 1,8 s. Comprueba el sistema antes de utilizarlo en el evento.</p>
+<a href="live.html" target="_blank" rel="noopener">Abrir página de asistentes</a></section></main>
+<script src="admin.js"></script></body></html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Linterna QR · Directo</title><link rel="stylesheet" href="live.css"></head>
+<body><main><h1>🔦 Linterna QR</h1><p>Carnaval de La Algaba · Iluminación sincronizada</p>
+<section class="panel">
+<p id="status" role="status" aria-live="polite">Pulsa para participar. Los destellos comenzarán cuando el organizador active la iluminación.</p>
+<button class="primary" id="torch">Preparar linterna</button>
+<button id="screen">Participar con la pantalla</button>
+<button class="stop" id="stop" disabled>Dejar de participar</button>
+<p class="foot">La cámara se usa únicamente para accionar el flash; no se graba ni transmite imagen. Puedes salir en cualquier momento. Evita participar si tienes sensibilidad a los destellos; no apuntes la linterna a los ojos.</p>
+</section></main>
+<video id="camera" autoplay muted playsinline aria-hidden="true"></video>
+<div id="flash" hidden><button id="screenStop">Dejar de participar</button></div>
+<script src="vendor/signalr.min.js"></script><script src="live.js"></script></body></html>

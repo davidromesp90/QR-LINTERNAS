@@ -1,0 +1,6 @@
+{
+  "name": "qr-linternas-server",
+  "private": true,
+  "scripts": { "vendor": "node scripts/vendor.cjs" },
+  "dependencies": { "@microsoft/signalr": "10.0.0" }
+}
