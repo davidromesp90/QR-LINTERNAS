@@ -21,7 +21,7 @@
     .steps ol{margin:0;padding-left:23px;font-size:.94rem;color:var(--ink)}
     .steps li{padding:3px 0}
     .steps li::marker{font-weight:700;color:var(--accent)}
-    .lamp{display:grid;place-items:center;margin:auto auto 17px;width:86px;height:86px;border:1px solid #6b5c3c;background:#292a2b;border-radius:26px;font-size:42px}
+    .anniversary-logo{display:block;width:min(220px,70%);height:auto;margin:0 auto 15px;border-radius:16px;background:#fff;box-shadow:0 6px 22px #0004}
     h1{font-size:clamp(2rem,7vw,2.7rem);line-height:1.15;letter-spacing:-.05em;margin:0}
     p{margin:10px 0;color:var(--muted)}
     .panel{background:var(--panel);border:1px solid var(--border);border-radius:24px;padding:20px;box-shadow:0 18px 40px #0003}
@@ -40,8 +40,6 @@
     #screen{background:transparent;color:var(--ink);border:1px solid #536078;margin-top:10px}
     #stop{background:#a84149;color:#fff;margin-top:10px}
     .foot{font-size:.875rem;line-height:1.6;text-align:center;margin-top:18px}
-    .details{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--border);margin-top:20px;padding-top:16px;font-size:.875rem;color:var(--muted)}
-    .details strong{color:var(--ink);font-weight:600;display:block;font-size:1rem}
     #camera{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
     #light{position:fixed;inset:0;z-index:5;display:grid;grid-template-rows:1fr auto;background:#fff;color:#161616;padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
     #light[hidden]{display:none}
@@ -54,7 +52,7 @@
 <body>
   <main>
     <header>
-      <div class="lamp" aria-hidden="true">🔦</div>
+      <img class="anniversary-logo" src="./logo-40-aniversario.webp" alt="40 aniversario de la Asociación Carnavalesca de La Algaba" width="1536" height="1086">
       <h1>Linterna QR</h1>
       <p class="invite">¡Enciende la linterna de tu móvil y apoya a los más pequeños del Carnaval!</p>
     </header>
@@ -76,16 +74,12 @@
         </div>
       </div>
       <button id="start" type="button">Iniciar linterna</button>
-      <button id="golden" class="music" type="button">♫ Golden <small>KPop Demon Hunters · 123 BPM</small></button>
-      <button id="llamas" class="music" type="button">♫ Si tú me llamas <small>Omar Montes y Belinda · 120 BPM</small></button>
+      <button id="golden" class="music" type="button">♫ Golden <small>KPop Demon Hunters</small></button>
+      <button id="llamas" class="music" type="button">♫ Si tú me llamas <small>Omar Montes y Belinda</small></button>
       <button id="screen" type="button">Usar la pantalla</button>
       <button id="stop" type="button" disabled>Detener</button>
-      <div class="details">
-        <div><strong id="pulseInfo">0,5 segundos</strong>Encendida / apagada</div>
-        <div><strong id="durationInfo">30 segundos</strong>Duración máxima</div>
-      </div>
     </section>
-    <p class="foot">La iluminación se sincroniza con la hora de tu móvil. Activa la fecha y hora automáticas para mejorar la coordinación. Los modos musicales siguen el tempo aproximado. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos y no apuntes el flash a los ojos.</p>
+    <p class="foot">La iluminación se sincroniza con la hora de tu móvil. Activa la fecha y hora automáticas para mejorar la coordinación. Los modos musicales siguen el tempo aproximado. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos, no apuntes el flash a los ojos y detén la iluminación si el móvil se calienta.</p>
   </main>
   <video id="camera" autoplay muted playsinline aria-hidden="true"></video>
   <section id="light" hidden aria-label="Iluminación de pantalla">
@@ -97,10 +91,11 @@
   </section>
   <script>
     'use strict';
+    const MAX_DURATION = 20 * 60 * 1000;
     const PRESETS = Object.freeze({
-      normal: {label:'Parpadeo', half:500, duration:30000, durationLabel:'30 segundos'},
-      golden: {label:'Golden', half:60000/123, duration:195000, durationLabel:'3 min 15 s'},
-      llamas: {label:'Si tú me llamas', half:60000/120, duration:162000, durationLabel:'2 min 42 s'}
+      normal: {label:'Parpadeo', half:500, duration:MAX_DURATION},
+      golden: {label:'Golden', half:60000/123, duration:MAX_DURATION},
+      llamas: {label:'Si tú me llamas', half:60000/120, duration:MAX_DURATION}
     });
     let selectedPreset = PRESETS.normal;
     // Cada fase musical dura un pulso: un ciclo completo cada dos pulsos.
@@ -124,8 +119,6 @@
     }
     function selectPreset(preset) {
       selectedPreset = preset;
-      $('pulseInfo').textContent = preset === PRESETS.normal ? '0,5 segundos' : '1 pulso musical';
-      $('durationInfo').textContent = preset.durationLabel;
       $('screen').textContent = preset === PRESETS.normal ? 'Usar la pantalla' : 'Usar pantalla · ' + preset.label;
     }
     function begin(mode, preset) {
