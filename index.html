@@ -61,7 +61,7 @@
     <section class="steps" aria-labelledby="stepsTitle">
       <h2 id="stepsTitle">¿Cómo participar?</h2>
       <ol>
-        <li>Cuando empiece el baile, pulsa la canción que esté sonando o elige <strong>Iniciar linterna</strong>.</li>
+        <li>Cuando empiece el baile, selecciona la misma canción que el resto del público o elige <strong>Iniciar linterna</strong>.</li>
         <li>Permite el acceso a la cámara para utilizar el flash.</li>
         <li>¡Levanta tu móvil hacia arriba y anima a nuestros pequeños!</li>
         <li>Si tu linterna no es compatible, pulsa <strong>Usar la pantalla</strong>.</li>
@@ -85,7 +85,7 @@
         <div><strong id="durationInfo">30 segundos</strong>Duración máxima</div>
       </div>
     </section>
-    <p class="foot">Los modos musicales siguen el tempo aproximado. Selecciona la canción cuando comience a sonar. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos y no apuntes el flash a los ojos.</p>
+    <p class="foot">La iluminación se sincroniza con la hora de tu móvil. Activa la fecha y hora automáticas para mejorar la coordinación. Los modos musicales siguen el tempo aproximado. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos y no apuntes el flash a los ojos.</p>
   </main>
   <video id="camera" autoplay muted playsinline aria-hidden="true"></video>
   <section id="light" hidden aria-label="Iluminación de pantalla">
@@ -162,18 +162,35 @@
       const now = performance.now();
       let next = Math.max(s.step+1, Math.ceil((now-s.epoch+350)/s.preset.half));
       if ((next % 2 === 0) === s.on) next++;
+      const due = s.epoch+next*s.preset.half;
       s.timer = setTimeout(() => {
         if (session !== s) return;
         s.step = next;
-        fn(s, next % 2 === 0);
-      }, Math.max(0, s.epoch+next*s.preset.half-now));
+        const on = next % 2 === 0;
+        // Omitir encendidos muy tardíos; apagar siempre aunque el temporizador llegue tarde.
+        if (on && performance.now()-due > 120) { schedule(s, fn); return; }
+        fn(s, on);
+      }, Math.max(0, due-now));
     }
-    function startDeadline(s) {
-      s.epoch = performance.now();
+    function startSynchronized(s, fn) {
+      // Una cuadrícula temporal UTC común, independientemente de cuándo se pulsa el botón.
+      // Se traduce una sola vez a un reloj monotónico para no sufrir saltos durante el baile.
+      const period = 2*s.preset.half;
+      const wall = Date.now();
+      const mono = performance.now();
+      let delay = (period - wall % period) % period;
+      if (delay < 100) delay += period;
+      s.epoch = mono+delay;
       s.step = 0;
+      s.on = false;
       s.deadline = setTimeout(() => {
         if (session === s) stop('Tiempo finalizado', 'La iluminación se ha detenido automáticamente.');
-      }, s.preset.duration);
+      }, s.preset.duration+delay);
+      s.timer = setTimeout(() => {
+        if (session !== s) return;
+        if (performance.now()-s.epoch > 120) { schedule(s, fn); return; }
+        fn(s, true);
+      }, delay);
     }
     function supportsTorch(track) {
       const capability = track.getCapabilities?.().torch;
@@ -224,9 +241,11 @@
         }, {once:true});
         video.srcObject = stream;
         video.play().catch(() => {});
-        show('Linterna activa', preset.label + '. Pulsa Detener en cualquier momento.', 'active');
-        startDeadline(s);
-        await torchPulse(s, true);
+        // Mantener apagado hasta el siguiente encendido compartido.
+        await setTorch(s.track, false);
+        if (session !== s) return;
+        show('Linterna sincronizada', preset.label + '. Pulsa Detener en cualquier momento.', 'active');
+        startSynchronized(s, torchPulse);
       } catch (e) {
         if (session !== s) return;
         const denied = e.name === 'NotAllowedError' || e.name === 'SecurityError';
@@ -244,11 +263,11 @@
     function startScreen() {
       const s = begin('screen', selectedPreset);
       if (!s) return;
-      show('Pantalla activa', selectedPreset.label + '. Pulsa Detener iluminación para volver.', 'active');
+      show('Pantalla sincronizada', selectedPreset.label + '. Pulsa Detener iluminación para volver.', 'active');
+      light.classList.toggle('dim', true);
       light.hidden = false;
       $('screenStop').focus({preventScroll:true});
-      startDeadline(s);
-      screenPulse(s, true);
+      startSynchronized(s, screenPulse);
     }
     $('start').addEventListener('click', () => startTorch(PRESETS.normal));
     $('golden').addEventListener('click', () => startTorch(PRESETS.golden));
