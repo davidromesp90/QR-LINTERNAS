@@ -40,10 +40,6 @@
     #screen{background:transparent;color:var(--ink);border:1px solid #536078;margin-top:10px}
     .color-button{background:#334566;color:var(--ink);border:1px solid #536078;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px}
     .color-swatch{display:inline-block;width:19px;height:19px;border-radius:50%;background:conic-gradient(#db2777,#f59e0b,#16a34a,#2563eb,#7c3aed,#db2777);flex:none}
-    .brightness{margin-top:10px;border:1px solid #536078;border-radius:14px;color:var(--ink);background:#263249}
-    .brightness summary{padding:14px 12px;cursor:pointer;font-weight:700;min-height:50px}
-    .brightness summary:focus-visible{outline:3px solid #9cc9ff;outline-offset:3px;border-radius:14px}
-    .brightness p{margin:0 12px 12px;font-size:.88rem;color:var(--muted)}
     #stop{background:#a84149;color:#fff;margin-top:10px}
     .foot{font-size:.875rem;line-height:1.6;text-align:center;margin-top:18px}
     #camera{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -94,11 +90,6 @@
       <button id="golden" class="music" type="button" hidden>♫ Golden <small>KPop Demon Hunters</small></button>
       <button id="llamas" class="music" type="button" hidden>♫ Si tú me llamas <small>Omar Montes y Belinda</small></button>
       <button id="batucada" class="music" type="button" hidden>♫ Batucada <small>Samba do Brasil</small></button>
-      <details class="brightness" id="brightnessHelp">
-        <summary>☀ Poner el brillo al máximo</summary>
-        <p>Antes de iniciar la iluminación de pantalla, desliza hacia abajo para abrir los ajustes rápidos (Android) o el Centro de control (iPhone) y sube el brillo al máximo. En iPhone, desliza desde la esquina superior derecha o, si tiene botón de inicio, desde abajo. La web no puede cambiar el brillo del móvil directamente.</p>
-        <p>Al utilizar la pantalla, intentaremos mantenerla encendida mientras dure la iluminación.</p>
-      </details>
       <button id="screen" type="button">Usar la pantalla</button>
       <button id="colorSync" class="color-button" type="button"><span class="color-swatch" aria-hidden="true"></span>Colores sincronizados</button>
       <button id="colorRandom" class="color-button" type="button"><span class="color-swatch" aria-hidden="true"></span>Colores random</button>
