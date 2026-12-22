@@ -100,7 +100,7 @@
   <script>
     'use strict';
     const MAX_DURATION = 20 * 60 * 1000;
-    const COLOR_INTERVAL = 5000;
+    const COLOR_INTERVAL = 3000;
     const COLOR_HALF_PULSE = 500;
     const COLOR_PALETTE = ['#2563eb','#7c3aed','#db2777','#e11d48','#eab308','#16a34a'];
     const PRESETS = Object.freeze({
@@ -305,7 +305,7 @@
       let index = Math.floor(Math.random() * COLOR_PALETTE.length);
       function renderColor() {
         if (session !== s) return;
-        // Todos los dispositivos comparten las mismas fronteras de 5 s
+        // Todos los dispositivos comparten las mismas fronteras de 3 s
         // y el mismo pulso de 1 s, según su reloj UTC.
         const wall = Date.now();
         const slot = Math.floor(wall / COLOR_INTERVAL);
