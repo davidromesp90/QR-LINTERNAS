@@ -46,18 +46,10 @@
     #light{position:fixed;inset:0;z-index:5;display:grid;grid-template-rows:1fr auto;background:#fff;color:#161616;padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
     #light[hidden]{display:none}
     #light.dim{background:#525252;color:#fff}
-    #light.color-mode{background-color:#2563eb;color:#fff}
-    #light.color-mode.synchronized{animation:colorCycle 24s linear infinite;animation-delay:var(--color-phase,0ms)}
-    #light.color-mode.random{transition:background-color 1.2s ease-in-out}
+    #light.color-mode{background-color:#2563eb;color:#fff;transition:none}
+    #light.color-mode.color-dim::before{content:"";position:absolute;inset:0;background:#101523cc;pointer-events:none}
+    #light.color-mode .end{position:relative;z-index:1}
     #light.color-mode .end p{background:#111827d9;border-radius:12px;padding:8px 12px;width:fit-content;margin:0 auto 12px}
-    @keyframes colorCycle{
-      0%,100%{background-color:#2563eb}
-      16.6667%{background-color:#7c3aed}
-      33.3333%{background-color:#db2777}
-      50%{background-color:#e11d48}
-      66.6667%{background-color:#eab308}
-      83.3333%{background-color:#16a34a}
-    }
     #light .end{width:min(100%,380px);margin:0 auto;text-align:center}
     #light .end button{background:#111827;color:white;border:2px solid #aaa}
     #light .end p{color:inherit;font-size:.875rem}
@@ -95,7 +87,7 @@
       <button id="colorRandom" class="color-button" type="button"><span class="color-swatch" aria-hidden="true"></span>Colores random</button>
       <button id="stop" type="button" disabled>Detener</button>
     </section>
-    <p class="foot">La linterna y los colores sincronizados utilizan la hora de tu móvil. Activa la fecha y hora automáticas para mejorar la coordinación. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos, no apuntes el flash a los ojos y detén la iluminación si el móvil se calienta.</p>
+    <p class="foot">La linterna y los cambios de color utilizan la hora de tu móvil. Activa la fecha y hora automáticas para mejorar la coordinación. La cámara se utiliza únicamente para controlar el flash. No se graban ni se envían imágenes. Evita las luces intermitentes si tienes sensibilidad a los destellos, no apuntes el flash a los ojos y detén la iluminación si el móvil se calienta.</p>
   </main>
   <video id="camera" autoplay muted playsinline aria-hidden="true"></video>
   <section id="light" hidden aria-label="Iluminación de pantalla">
@@ -108,7 +100,8 @@
   <script>
     'use strict';
     const MAX_DURATION = 20 * 60 * 1000;
-    const COLOR_CYCLE = 24000;
+    const COLOR_INTERVAL = 5000;
+    const COLOR_HALF_PULSE = 500;
     const COLOR_PALETTE = ['#2563eb','#7c3aed','#db2777','#e11d48','#eab308','#16a34a'];
     const PRESETS = Object.freeze({
       normal: {label:'Parpadeo', half:500, duration:MAX_DURATION},
@@ -177,8 +170,7 @@
       clearTracks(s.stream);
       video.srcObject = null;
       light.hidden = true;
-      light.classList.remove('dim','color-mode','synchronized','random');
-      light.style.removeProperty('--color-phase');
+      light.classList.remove('dim','color-mode','color-dim');
       light.style.removeProperty('background-color');
       show(title, detail, kind);
       closing = false;
@@ -309,25 +301,29 @@
       show(label, 'Pulsa Detener iluminación para volver.', 'active');
       light.classList.remove('dim');
       light.classList.add('color-mode');
-      if (synchronized) {
-        // La fase CSS se calcula desde la hora UTC, común a todos los móviles.
-        const phase = ((Date.now() % COLOR_CYCLE) + COLOR_CYCLE) % COLOR_CYCLE;
-        light.style.setProperty('--color-phase', '-' + phase + 'ms');
-        light.classList.add('synchronized');
-        light.hidden = false;
-      } else {
-        let index = Math.floor(Math.random() * COLOR_PALETTE.length);
-        light.style.backgroundColor = COLOR_PALETTE[index];
-        light.classList.add('random');
-        light.hidden = false;
-        function changeColor() {
-          if (session !== s) return;
-          index = (index + 1 + Math.floor(Math.random() * (COLOR_PALETTE.length - 1))) % COLOR_PALETTE.length;
+      let lastSlot = null;
+      let index = Math.floor(Math.random() * COLOR_PALETTE.length);
+      function renderColor() {
+        if (session !== s) return;
+        // Todos los dispositivos comparten las mismas fronteras de 5 s
+        // y el mismo pulso de 1 s, según su reloj UTC.
+        const wall = Date.now();
+        const slot = Math.floor(wall / COLOR_INTERVAL);
+        if (slot !== lastSlot) {
+          if (synchronized) {
+            index = ((slot % COLOR_PALETTE.length) + COLOR_PALETTE.length) % COLOR_PALETTE.length;
+          } else if (lastSlot !== null) {
+            index = (index + 1 + Math.floor(Math.random() * (COLOR_PALETTE.length - 1))) % COLOR_PALETTE.length;
+          }
           light.style.backgroundColor = COLOR_PALETTE[index];
-          s.timer = setTimeout(changeColor, 4000);
+          lastSlot = slot;
         }
-        s.timer = setTimeout(changeColor, 4000);
+        light.classList.toggle('color-dim', Math.floor(wall / COLOR_HALF_PULSE) % 2 !== 0);
+        const next = (Math.floor(wall / COLOR_HALF_PULSE) + 1) * COLOR_HALF_PULSE;
+        s.timer = setTimeout(renderColor, Math.max(1, next - Date.now()));
       }
+      renderColor();
+      light.hidden = false;
       $('screenStop').focus({preventScroll:true});
       keepScreenAwake(s);
       s.deadline = setTimeout(() => {
