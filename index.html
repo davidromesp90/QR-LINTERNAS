@@ -239,7 +239,7 @@
         show('Cámara no disponible', 'Abre la web con HTTPS en un navegador compatible, o usa la pantalla.', 'error');
         return;
       }
-      const s = begin('torch', preset === PRESETS.normal ? {...preset, half:350, minLead:150} : preset);
+      const s = begin('torch', preset === PRESETS.normal ? {...preset, half:250, minLead:120} : preset);
       show('Esperando permiso', 'Autoriza el uso de la cámara trasera para activar el flash.');
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
