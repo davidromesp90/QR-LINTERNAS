@@ -181,7 +181,7 @@
       // Mantener la fase del tempo sin acumular el retraso de applyConstraints.
       // Si una operación tarda demasiado, saltamos fases; nunca aceleramos el destello para compensarlo.
       const now = performance.now();
-      let next = Math.max(s.step+1, Math.ceil((now-s.epoch+350)/s.preset.half));
+      let next = Math.max(s.step+1, Math.ceil((now-s.epoch+(s.preset.minLead ?? 350))/s.preset.half));
       if ((next % 2 === 0) === s.on) next++;
       const due = s.epoch+next*s.preset.half;
       s.timer = setTimeout(() => {
@@ -239,7 +239,7 @@
         show('Cámara no disponible', 'Abre la web con HTTPS en un navegador compatible, o usa la pantalla.', 'error');
         return;
       }
-      const s = begin('torch', preset);
+      const s = begin('torch', preset === PRESETS.normal ? {...preset, half:350, minLead:150} : preset);
       show('Esperando permiso', 'Autoriza el uso de la cámara trasera para activar el flash.');
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
